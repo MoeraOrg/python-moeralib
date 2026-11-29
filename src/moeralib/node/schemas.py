@@ -271,6 +271,9 @@ SEARCH_ENTRY_OPERATIONS_SCHEMA: Any = {
 STORY_OPERATIONS_SCHEMA: Any = {
     "type": "object",
     "properties": {
+        "view": {
+            "type": ["string", "null"]
+        },
         "edit": {
             "type": ["string", "null"]
         },
@@ -1023,6 +1026,19 @@ LINK_PREVIEW_SCHEMA: Any = {
         "publishedAt": {
             "type": ["integer", "null"]
         },
+        "ownerName": {
+            "type": ["string", "null"]
+        },
+        "ownerFullName": {
+            "type": ["string", "null"]
+        },
+        "ownerSourceUri": {
+            "type": ["string", "null"]
+        },
+        "ownerGender": {
+            "type": ["string", "null"]
+        },
+        "ownerAvatar": to_nullable_object_schema(AVATAR_IMAGE_SCHEMA),
     },
     "additionalProperties": False
 }
@@ -1587,6 +1603,15 @@ RECOMMENDED_POSTING_INFO_SCHEMA: Any = {
         "lastDayComments": {
             "type": "integer"
         },
+        "totalSharings": {
+            "type": "integer"
+        },
+        "lastDaySharings": {
+            "type": "integer"
+        },
+        "benefit": {
+            "type": ["integer", "null"]
+        },
     },
     "required": [
         "nodeName",
@@ -1597,6 +1622,8 @@ RECOMMENDED_POSTING_INFO_SCHEMA: Any = {
         "lastDayPositiveReactions",
         "totalComments",
         "lastDayComments",
+        "totalSharings",
+        "lastDaySharings",
     ],
     "additionalProperties": False
 }
@@ -3104,6 +3131,7 @@ MEDIA_LEASE_INFO_SCHEMA: Any = {
 }
 
 POSTING_INFO_SCHEMA: Any = {
+    "$id": "urn:moera:node:PostingInfo",
     "type": "object",
     "properties": {
         "id": {
@@ -3169,6 +3197,10 @@ POSTING_INFO_SCHEMA: Any = {
         "media": {
             "type": ["array", "null"],
             "items": MEDIA_ATTACHMENT_SCHEMA
+        },
+        "linkedPostings": {
+            "type": ["array", "null"],
+            "items": {"type": "object", "allOf": [{"$ref": "urn:moera:node:PostingInfo"}]}
         },
         "heading": {
             "type": "string"
@@ -3405,6 +3437,9 @@ SEARCH_ENTRY_INFO_SCHEMA: Any = {
         "bodyPreview": {
             "type": "string"
         },
+        "body": {
+            "type": ["string", "null"]
+        },
         "bodyFormat": {
             "type": ["string", "null"]
         },
@@ -3513,6 +3548,12 @@ SETTING_TYPE_MODIFIERS_SCHEMA: Any = {
         "multiline": {
             "type": ["boolean", "null"]
         },
+        "nodeName": {
+            "type": ["boolean", "null"]
+        },
+        "separator": {
+            "type": ["string", "null"]
+        },
         "never": {
             "type": ["boolean", "null"]
         },
@@ -3559,6 +3600,10 @@ STORY_SUMMARY_DATA_SCHEMA: Any = {
         "sharings": {
             "type": ["array", "null"],
             "items": STORY_SUMMARY_NODE_SCHEMA
+        },
+        "references": {
+            "type": ["array", "null"],
+            "items": STORY_SUMMARY_ENTRY_SCHEMA
         },
         "totalSharings": {
             "type": ["integer", "null"]

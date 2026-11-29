@@ -94,8 +94,12 @@ def decode_bodies(name: str, data):
         decoded['stories'] = [decode_bodies(name, item) for item in data['stories']]
     if data.get('comments', None) is not None:
         decoded['comments'] = [decode_bodies(name, item) for item in data['comments']]
+    if data.get('entries', None) is not None:
+        decoded['entries'] = [decode_bodies(name, item) for item in data['entries']]
     if data.get('mediaCaptions', None) is not None:
         decoded['mediaCaptions'] = [decode_bodies(name, item) for item in data['mediaCaptions']]
+    if data.get('linkedPostings', None) is not None:
+        decoded['linkedPostings'] = [decode_bodies(name, item) for item in data['linkedPostings']]
     if data.get('comment', None) is not None:
         decoded['comment'] = decode_bodies(name, data['comment'])
     if data.get('posting', None) is not None:
@@ -277,8 +281,14 @@ class Caller:
                 verify=self._verify_ssl
             )
 
+            success = 200 <= r.status_code < 300
+
+            if schema == "blob" and success:
+                r.raw.decode_content = True
+                return r.raw
+
             response = r.json()
-            if r.status_code not in [200, 201]:
+            if not success:
                 validate(response, schema=schemas.RESULT_SCHEMA)
                 result = Result.from_json(response)
                 assert result is not None

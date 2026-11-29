@@ -97,7 +97,15 @@ def generate_enum(enum: Any, tfile: TextIO) -> None:
 
 
 def schema_type(sfile: TextIO, indent: int, a_type: str, struct: bool = False, nullable: bool = False,
-                default: Any = None, min: float | None = None, max: float | None = None) -> None:
+                default: Any = None, min: float | None = None, max: float | None = None,
+                reference: str | None = None) -> None:
+    if reference is not None:
+        if nullable:
+            sfile.write('{"anyOf": [{"$ref": "%s"}, {"type": "null"}]}' % reference)
+        else:
+            # Nullable inline copies retain the same $id, so constrain non-null references separately.
+            sfile.write('{"type": "object", "allOf": [{"$ref": "%s"}]}' % reference)
+        return
     if struct:
         if nullable:
             sfile.write('to_nullable_object_schema(%s_SCHEMA)' % to_snake(a_type).upper())
@@ -125,14 +133,16 @@ def schema_type(sfile: TextIO, indent: int, a_type: str, struct: bool = False, n
 
 def schema_array(sfile: TextIO, indent: int, a_type: str, struct: bool = False, nullable: bool = False,
                  default: Any = None, min_items: int | None = None, max_items: int | None = None,
-                 min: float | None = None, max: float | None = None) -> None:
+                 min: float | None = None, max: float | None = None,
+                 reference: str | None = None) -> None:
     sfile.write('{\n')
     if nullable:
         sfile.write(ind(indent + 1) + '"type": ["array", "null"],\n')
     else:
         sfile.write(ind(indent + 1) + '"type": "array",\n')
     sfile.write(ind(indent + 1) + '"items": ')
-    schema_type(sfile, indent + 1, a_type, struct=struct, nullable=False, min=min, max=max)
+    schema_type(sfile, indent + 1, a_type, struct=struct, nullable=False, min=min, max=max,
+                reference=reference)
     if default is not None:
         sfile.write(',\n')
         sfile.write(ind(indent + 1) + f'"default": {default}')
@@ -274,6 +284,8 @@ class Structure:
     def generate_schema(self, sfile: TextIO) -> None:
         sfile.write('\n{name}_SCHEMA: Any = {{\n'
                     .format(name=to_snake(self.data['name']).upper()))
+        if self.data['name'] in self.depends:
+            sfile.write('    "$id": "urn:moera:node:%s",\n' % self.data['name'])
         sfile.write('    "type": "object",\n')
         sfile.write('    "properties": {\n')
         required: List[str] = []
@@ -305,14 +317,15 @@ class Structure:
                     assert isinstance(s_type, tuple)
                     t, array = s_type
             constraints = field_constraints(field)
+            reference = f'urn:moera:node:{t}' if struct and t == self.data['name'] else None
             if t is not None:
                 if array:
                     schema_array(sfile, 2, t, struct=struct, nullable=optional, default=default,
                                  min_items=constraints.get('min-items'), max_items=constraints.get('max-items'),
-                                 min=constraints.get('min'), max=constraints.get('max'))
+                                 min=constraints.get('min'), max=constraints.get('max'), reference=reference)
                 else:
                     schema_type(sfile, 2, t, struct=struct, nullable=optional, default=default,
-                                min=constraints.get('min'), max=constraints.get('max'))
+                                min=constraints.get('min'), max=constraints.get('max'), reference=reference)
             sfile.write(',\n')
         sfile.write('    },\n')
         if len(required) > 0:
@@ -411,7 +424,8 @@ def generate_structures(structs: Mapping[str, Structure], tfile: TextIO, sfile: 
         for struct in structs.values():
             if struct.generated:
                 continue
-            if any(not structs[d].generated for d in struct.depends if d in structs):
+            if any(not structs[d].generated for d in struct.depends
+                   if d in structs and d != struct.data['name']):
                 continue
             struct.generate(tfile, sfile)
             gen = True
@@ -591,6 +605,8 @@ def generate_calls(api: Any, structs: Mapping[str, Structure], afile: TextIO) ->
 
 
 PREAMBLE_TYPES = '''# This file is generated
+
+from __future__ import annotations
 
 from typing import List, Literal, Mapping, TypeAlias
 

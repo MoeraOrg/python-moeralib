@@ -1,5 +1,7 @@
 # This file is generated
 
+from __future__ import annotations
+
 from typing import List, Literal, Mapping, TypeAlias
 
 from ..structure import Structure
@@ -100,7 +102,7 @@ SheriffOrderReason = Literal[
     "unlawful", "defamatory", "threat", "spam", "scam", "malware", "copyright", "impersonating", "privacy", "other"
 ]
 
-SharingType = Literal["republish"]
+SharingType = Literal["refer", "republish"]
 
 SourceFormat = Literal["plain-text", "html", "markdown", "html/visual", "application"]
 
@@ -111,12 +113,13 @@ StoryType = Literal[
     "comment-reaction-added-positive", "comment-reaction-task-failed", "comment-update-task-failed", "defrosting",
     "friend-added", "friend-deleted", "friend-group-deleted", "mention-comment", "mention-posting", "posting-added",
     "posting-media-reaction-added-negative", "posting-media-reaction-added-positive", "posting-media-reaction-failed",
-    "posting-post-task-failed", "posting-reaction-task-failed", "posting-shared", "posting-subscribe-task-failed",
-    "posting-update-task-failed", "posting-updated", "premoderated-comment-accepted", "premoderated-comment-rejected",
-    "reaction-added-negative", "reaction-added-positive", "reminder-avatar", "reminder-email", "reminder-full-name",
-    "reminder-sheriff-allow", "remote-comment-added", "reply-comment", "search-report", "sheriff-complaint-added",
-    "sheriff-complaint-decided", "sheriff-marked", "sheriff-unmarked", "subscriber-added", "subscriber-deleted",
-    "unblocked-user", "unblocked-user-in-posting", "video-comment-published", "video-posting-published"
+    "posting-post-task-failed", "posting-reaction-task-failed", "posting-referred", "posting-shared",
+    "posting-subscribe-task-failed", "posting-update-task-failed", "posting-updated", "premoderated-comment-accepted",
+    "premoderated-comment-rejected", "reaction-added-negative", "reaction-added-positive", "reminder-avatar",
+    "reminder-email", "reminder-full-name", "reminder-sheriff-allow", "remote-comment-added", "reply-comment",
+    "search-report", "sheriff-complaint-added", "sheriff-complaint-decided", "sheriff-marked", "sheriff-unmarked",
+    "subscriber-added", "subscriber-deleted", "unblocked-user", "unblocked-user-in-posting", "video-comment-published",
+    "video-posting-published"
 ]
 
 SubscriptionReason = Literal["user", "mention", "comment", "auto"]
@@ -643,6 +646,16 @@ class SearchEntryOperations(Structure):
 
 
 class StoryOperations(Structure):
+    view: PrincipalValue | None = None
+    """view the story (<code>unset</code> derives visibility from the linked entry)"""
+
+    @property
+    def view_or_default(self) -> PrincipalValue:
+        """
+        view the story (<code>unset</code> derives visibility from the linked entry) (this property always returns
+        default value instead of ``None``)
+        """
+        return self.view if self.view is not None else "unset"
     edit: PrincipalValue | None = None
     """update the story"""
 
@@ -1269,6 +1282,20 @@ class LinkPreview(Structure):
     """hash of the image presenting the page"""
     published_at: Timestamp | None = None
     """timestamp of the page publication time"""
+    owner_name: str | None = None
+    """node name of the posting's owner; used only when ``url`` points to a Moera posting"""
+    owner_full_name: str | None = None
+    """full name of the posting's owner; used only when ``url`` points to a Moera posting"""
+    owner_source_uri: str | None = None
+    """source URI of the posting's owner identity; used only when ``url`` points to a Moera posting"""
+    owner_gender: str | None = None
+    """gender of the posting's owner; used only when ``url`` points to a Moera posting"""
+    owner_avatar: AvatarImage | None = None
+    """
+    avatar of the posting's owner; used only when ``url`` points to a Moera posting. ``directPath`` and
+    ``directPathExpiresAt`` must not be used, since they are volatile and ``LinkPreview`` is part of ``Body``, which is
+    signed with the owner's key
+    """
 
 
 class MediaDownloadAttributes(Structure):
@@ -1777,6 +1804,12 @@ class RecommendedPostingInfo(Structure):
     """total number of comments to the posting"""
     last_day_comments: int
     """number of comments added to the posting in the previous 24 hours"""
+    total_sharings: int
+    """number of publications outside the source node plus references from postings it does not own"""
+    last_day_sharings: int
+    """number of such publications and references added in the previous 24 hours"""
+    benefit: int | None = None
+    """adjustment in seconds added to the posting's creation time for recommendation ranking"""
 
 
 class RegisteredNameSecret(Structure):
@@ -2564,7 +2597,7 @@ class SheriffOrdersSliceInfo(Structure):
 
 class StoryAttributes(Structure):
     feed_name: str | None = None
-    """name of the feed"""
+    """name of the feed; cannot be changed when updating an existing story"""
     publish_at: Timestamp | None = None
     """story publication timestamp - the time the story must be published under in the feed"""
     pinned: bool | None = None
@@ -2582,6 +2615,8 @@ class StoryAttributes(Structure):
     URIs of the external sources the story was received from; used by software that automatically forwards stories from
     other social networks
     """
+    operations: StoryOperations | None = None
+    """the operations and the corresponding principals; omitted principals remain unchanged"""
 
 
 class StorySummaryBlocked(Structure):
@@ -3160,6 +3195,12 @@ class PostingInfo(Structure):
     """format of the body of the posting, may have any value meaningful for the client"""
     media: List[MediaAttachment] | None = None
     """list of the media attached to the posting"""
+    linked_postings: List[PostingInfo] | None = None
+    """
+    postings referenced by this posting that are available locally and visible to the client, including nested linked
+    postings; a posting already present in the current ancestor chain is omitted to prevent cycles; absent for postings
+    attached to media
+    """
     heading: str
     """heading of the posting"""
     description: str | None = None
@@ -3413,8 +3454,6 @@ class ReactionCreated(Structure):
 class RemotePostingRepublishAttributes(Structure):
     remote_feed_name: str
     """name of the feed on the remote node the posting is being republished from"""
-    posting_view: PrincipalValue | None = None
-    """visibility of the new posting, overriding the default"""
     publications: List[StoryAttributes]
     """list of publications in feeds to be made after downloading the posting"""
 
@@ -3436,6 +3475,8 @@ class SearchEntryInfo(Structure):
     """avatar of the entry's owner"""
     body_preview: Body
     """preview of the entry's body, a string representation of a JSON structure"""
+    body: Body | None = None
+    """full body of the entry, a string representation of a JSON structure, if available"""
     body_format: BodyFormat | None = None
     """format of the entry's body, may have any value meaningful for the client"""
     heading: str
@@ -3502,6 +3543,10 @@ class SettingTypeModifiers(Structure):
     """(``int``, ``Duration``) maximal value"""
     multiline: bool | None = None
     """(``string``) ``True``, if the value is a multiline text"""
+    node_name: bool | None = None
+    """(``string``) ``True``, if the value is a node name or a list of node names"""
+    separator: str | None = None
+    """(``string``) a non-empty separator indicates that the value is a list delimited by this string"""
     never: bool | None = None
     """(``Duration``) ``True``, if value ``never`` is allowed"""
     always: bool | None = None
@@ -3535,6 +3580,8 @@ class StorySummaryData(Structure):
     """total number of reactions"""
     sharings: List[StorySummaryNode] | None = None
     """nodes that shared the posting, newest first"""
+    references: List[StorySummaryEntry] | None = None
+    """postings referring to the posting, newest first"""
     total_sharings: int | None = None
     """total number of sharings in the instant group"""
     feed_name: str | None = None
@@ -3990,7 +4037,10 @@ class StoryInfo(Structure):
     summary_data: StorySummaryData | None = None
     """details of the story; they are used by the client to build a user-readable summary of the story"""
     posting: PostingInfo | None = None
-    """the posting this story is about"""
+    """
+    the posting this story is about; omitted when the story has an explicit viewing principal and the client may view
+    the story but may not view the posting
+    """
     posting_id: str | None = None
     """ID of the posting this story is about, used if the whole posting is not returned"""
     comment: CommentInfo | None = None
@@ -3998,18 +4048,24 @@ class StoryInfo(Structure):
     comment_id: str | None = None
     """ID of the comment this story is about, used if the whole posting is not returned"""
     remote_node_name: str | None = None
-    """name of the node this story is about"""
+    """
+    name of the node this story is about; for a ``posting-added`` story about a non-original posting, the posting's
+    receiver node, including when the posting itself cannot be viewed
+    """
     remote_full_name: str | None = None
     """full name of the node this story is about"""
     remote_source_uri: str | None = None
     """source URI of the node identity"""
     remote_story_moment: int | None = None
     """
-    moment of the story containing the shared posting on the remote node; set only for ``posting-shared`` stories
-    associated with a sharing
+    moment of the story containing the shared posting on the remote node; set only for ``posting-shared`` and
+    ``posting-referred`` stories associated with a sharing
     """
     remote_posting_id: str | None = None
-    """ID of the posting at remote node this story is about"""
+    """
+    ID of the posting at remote node this story is about; for a ``posting-added`` story about a non-original posting,
+    the receiver posting ID, including when the posting itself cannot be viewed
+    """
     remote_comment_id: str | None = None
     """ID of the comment at remote node this story is about"""
     remote_media_id: str | None = None

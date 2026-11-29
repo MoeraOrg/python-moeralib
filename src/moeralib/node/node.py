@@ -1114,18 +1114,31 @@ class MoeraNode(Caller):
 
     def delete_feed_stories(
         self, feed_name: str, type: types.StoryType | None = None, receiver: str | None = None,
-        recommended: bool | None = None
+        receiverid: str | None = None, postingid: str | None = None, recommended: bool | None = None,
+        unrestricted: bool | None = None
     ) -> types.Result:
         """
-        Delete all stories from the feed with optional filtering.
+        Delete all stories from the feed with optional filtering. Postings are retained for periodic cleanup, which
+        deletes postings without remaining references. Removing a posting's last reference requires the same
+        permissions as deleting that posting directly, in addition to the ``update-feeds`` admin scope. These
+        permissions are also checked when ``postingid`` or both ``receiver`` and ``receiverid`` identify an already
+        unreferenced posting. If these permissions are missing, the entire operation fails and no stories are deleted.
 
         :param feed_name: name of the feed
         :param type: delete only the stories of the given type
         :param receiver: delete only the stories about postings located at the given node
+        :param receiverid: delete only the stories about the posting with the given ID at the receiver node
+        :param postingid: delete only the stories about the posting with the given local ID
         :param recommended: delete only the stories about recommended postings
+        :param unrestricted: allow deletion without ``receiver``, ``receiverid``, or ``postingid`` when ``type`` is
+            absent or ``posting-added`` and ``recommended`` is absent or false; defaults to false; this parameter is
+            designed to prevent unintended catastrophic deletions
         """
         location = "/feeds/{feedName}/stories".format(feedName=quote_plus(str(feed_name)))
-        params = {"type": type, "receiver": receiver, "recommended": recommended}
+        params = {
+            "type": type, "receiver": receiver, "receiverid": receiverid, "postingid": postingid,
+            "recommended": recommended, "unrestricted": unrestricted
+        }
         data = self.call("delete_feed_stories", location, method="DELETE", params=params, schema=schemas.RESULT_SCHEMA)
         result = types.Result.from_json(data)
         assert result is not None
@@ -2842,6 +2855,37 @@ class MoeraNode(Caller):
         )
         return structure_list(data, types.StoryInfo)
 
+    def delete_stories(
+        self, type: types.StoryType | None = None, receiver: str | None = None, receiverid: str | None = None,
+        postingid: str | None = None, recommended: bool | None = None, unrestricted: bool | None = None
+    ) -> types.Result:
+        """
+        Delete all stories stored on the node, including stories without a feed, with optional filtering. Postings are
+        retained for periodic cleanup, which deletes postings without remaining references. Removing a posting's last
+        reference requires the same permissions as deleting that posting directly, in addition to the ``update-feeds``
+        admin scope. These permissions are also checked when ``postingid`` or both ``receiver`` and ``receiverid``
+        identify an already unreferenced posting. If these permissions are missing, the entire operation fails and no
+        stories are deleted.
+
+        :param type: delete only the stories of the given type
+        :param receiver: delete only the stories about postings located at the given node
+        :param receiverid: delete only the stories about the posting with the given ID at the receiver node
+        :param postingid: delete only the stories about the posting with the given local ID
+        :param recommended: delete only the stories about recommended postings
+        :param unrestricted: allow deletion without ``receiver``, ``receiverid``, or ``postingid`` when ``type`` is
+            absent or ``posting-added`` and ``recommended`` is absent or false; defaults to false; this parameter is
+            designed to prevent unintended catastrophic deletions
+        """
+        location = "/stories".format()
+        params = {
+            "type": type, "receiver": receiver, "receiverid": receiverid, "postingid": postingid,
+            "recommended": recommended, "unrestricted": unrestricted
+        }
+        data = self.call("delete_stories", location, method="DELETE", params=params, schema=schemas.RESULT_SCHEMA)
+        result = types.Result.from_json(data)
+        assert result is not None
+        return result
+
     def get_story(self, id: str) -> types.StoryInfo:
         """
         Get an individual story.
@@ -2871,7 +2915,10 @@ class MoeraNode(Caller):
 
     def delete_story(self, id: str) -> types.Result:
         """
-        Delete the story.
+        Delete the story. The posting is retained for periodic cleanup, which deletes postings without remaining
+        references. Removing a posting's last reference requires the same permissions as deleting that posting
+        directly, in addition to the ``update-feeds`` admin scope. If these permissions are missing, the operation
+        fails and the story is not deleted.
 
         :param id: ID of the story
         """

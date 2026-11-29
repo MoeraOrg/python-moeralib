@@ -13,6 +13,11 @@ MAIN_SERVER = 'https://naming.moera.org/moera-naming'
 DEV_SERVER = 'https://naming-dev.moera.org/moera-naming'
 """Moera developers' naming server."""
 
+NAME_MAX_LENGTH = 127
+"""Maximum length of the base node name in UTF-16 code units."""
+NAME_WITH_GENERATION_MAX_LENGTH = 135
+"""Maximum length of a node name including its generation suffix in UTF-16 code units."""
+
 ANONYMOUS_NODE_NAME = 'unk_0'
 """Node name used to represent anonymous content author."""
 ANONYMOUS_NODE_PUBLIC_KEY = b64decode(
@@ -236,6 +241,19 @@ class MoeraNaming:
 
 def _encode_bytes(b: bytes | None) -> str | None:
     return b64encode(b).decode() if b is not None else None
+
+
+def is_node_name_length_valid(node_name: str) -> bool:
+    """Check the lengths of the base name and the full name in UTF-16 code units."""
+    length = 0
+    limit = NAME_MAX_LENGTH
+    for char in node_name:
+        if char == '_':
+            limit = NAME_WITH_GENERATION_MAX_LENGTH
+        length += 2 if ord(char) > 0xFFFF else 1
+        if length > limit:
+            return False
+    return True
 
 
 def node_name_parse(node_name: str) -> Tuple[str, int]:
