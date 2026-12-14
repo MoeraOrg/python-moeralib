@@ -1796,6 +1796,8 @@ class RecommendedPostingInfo(Structure):
     """avatar of the posting's owner"""
     heading: str
     """heading of the posting"""
+    language: str | None = None
+    """ISO 639-1 language code of the posting, if known"""
     total_positive_reactions: int
     """total number of positive reactions to the posting"""
     last_day_positive_reactions: int

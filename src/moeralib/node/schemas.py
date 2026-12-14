@@ -1591,6 +1591,9 @@ RECOMMENDED_POSTING_INFO_SCHEMA: Any = {
         "heading": {
             "type": "string"
         },
+        "language": {
+            "type": ["string", "null"]
+        },
         "totalPositiveReactions": {
             "type": "integer"
         },

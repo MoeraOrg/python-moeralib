@@ -2064,7 +2064,8 @@ class MoeraNode(Caller):
         return result
 
     def get_recommended_postings(
-        self, feed: str | None = None, sheriff: str | None = None, limit: int | None = None
+        self, feed: str | None = None, sheriff: str | None = None, limit: int | None = None,
+        languages: str | None = None
     ) -> List[types.RecommendedPostingInfo]:
         """
         Find postings known to the recommendation service and may be of interest to the client. If the client is
@@ -2076,9 +2077,11 @@ class MoeraNode(Caller):
             feed are tracked separately
         :param sheriff: filter out entries prohibited by the given sheriff
         :param limit: maximum number of recommendations returned
+        :param languages: comma-separated list of ISO 639-1 language codes, for example ``ru,en``. If the list is
+            non-empty, return only postings in these languages and postings whose language is unknown.
         """
         location = "/recommendations/postings".format()
-        params = {"feed": feed, "sheriff": sheriff, "limit": limit}
+        params = {"feed": feed, "sheriff": sheriff, "limit": limit, "languages": languages}
         data = self.call(
             "get_recommended_postings", location, method="GET", params=params,
             schema=schemas.RECOMMENDED_POSTING_INFO_ARRAY_SCHEMA
@@ -2086,7 +2089,7 @@ class MoeraNode(Caller):
         return structure_list(data, types.RecommendedPostingInfo)
 
     def get_recommended_postings_for_reading(
-        self, sheriff: str | None = None, limit: int | None = None
+        self, sheriff: str | None = None, limit: int | None = None, languages: str | None = None
     ) -> List[types.RecommendedPostingInfo]:
         """
         Find postings known to the recommendation service and may be of interest to the client to read them. If the
@@ -2096,9 +2099,11 @@ class MoeraNode(Caller):
 
         :param sheriff: filter out entries prohibited by the given sheriff
         :param limit: maximum number of recommendations returned
+        :param languages: comma-separated list of ISO 639-1 language codes, for example ``ru,en``. If the list is
+            non-empty, return only postings in these languages and postings whose language is unknown.
         """
         location = "/recommendations/postings/reading".format()
-        params = {"sheriff": sheriff, "limit": limit}
+        params = {"sheriff": sheriff, "limit": limit, "languages": languages}
         data = self.call(
             "get_recommended_postings_for_reading", location, method="GET", params=params,
             schema=schemas.RECOMMENDED_POSTING_INFO_ARRAY_SCHEMA
@@ -2106,7 +2111,7 @@ class MoeraNode(Caller):
         return structure_list(data, types.RecommendedPostingInfo)
 
     def get_recommended_postings_for_commenting(
-        self, sheriff: str | None = None, limit: int | None = None
+        self, sheriff: str | None = None, limit: int | None = None, languages: str | None = None
     ) -> List[types.RecommendedPostingInfo]:
         """
         Find postings known to the recommendation service and may be of interest to the client to take part in the
@@ -2116,9 +2121,11 @@ class MoeraNode(Caller):
 
         :param sheriff: filter out entries prohibited by the given sheriff
         :param limit: maximum number of recommendations returned
+        :param languages: comma-separated list of ISO 639-1 language codes, for example ``ru,en``. If the list is
+            non-empty, return only postings in these languages and postings whose language is unknown.
         """
         location = "/recommendations/postings/commenting".format()
-        params = {"sheriff": sheriff, "limit": limit}
+        params = {"sheriff": sheriff, "limit": limit, "languages": languages}
         data = self.call(
             "get_recommended_postings_for_commenting", location, method="GET", params=params,
             schema=schemas.RECOMMENDED_POSTING_INFO_ARRAY_SCHEMA
