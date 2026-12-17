@@ -1053,6 +1053,19 @@ class MoeraNode(Caller):
         data = self.call("get_feeds", location, method="GET", schema=schemas.FEED_INFO_ARRAY_SCHEMA)
         return structure_list(data, types.FeedInfo)
 
+    def populate_feeds(self, population: types.FeedPopulation) -> types.Result:
+        """
+        Populate News and Explore feeds with recommendations in the given languages. Ignore unsupported languages and
+        use English by default.
+
+        :param population:
+        """
+        location = "/feeds/populate"
+        data = self.call("populate_feeds", location, method="POST", body=population, schema=schemas.RESULT_SCHEMA)
+        result = types.Result.from_json(data)
+        assert result is not None
+        return result
+
     def get_feed_general(self, feed_name: str) -> types.FeedInfo:
         """
         Get general information about the feed.

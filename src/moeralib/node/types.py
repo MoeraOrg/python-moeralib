@@ -1124,6 +1124,11 @@ class EmailHint(Structure):
     """
 
 
+class FeedPopulation(Structure):
+    languages: List[str]
+    """ISO 639-1 language codes for recommended posts"""
+
+
 class FeedReference(Structure):
     feed_name: str
     """name of the feed"""
