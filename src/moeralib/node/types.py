@@ -1418,6 +1418,11 @@ class NodeNameInfo(Structure):
     """the supported operations and the corresponding principals"""
 
 
+class NodeStatusInRecommendations(Structure):
+    excluded: bool
+    """whether the client has excluded content from the node from recommendations"""
+
+
 class ParentMediaInfo(Structure):
     node_name: str | None = None
     """

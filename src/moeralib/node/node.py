@@ -2204,6 +2204,21 @@ class MoeraNode(Caller):
         )
         return structure_list(data, types.RecommendedNodeInfo)
 
+    def get_node_status_in_recommendations(self, node_name: str) -> types.NodeStatusInRecommendations:
+        """
+        Check whether the client has excluded content from the given node from recommendations.
+
+        :param node_name: name of the remote node
+        """
+        location = "/recommendations/nodes/excluded/{nodeName}".format(nodeName=quote_plus(str(node_name)))
+        data = self.call(
+            "get_node_status_in_recommendations", location, method="GET",
+            schema=schemas.NODE_STATUS_IN_RECOMMENDATIONS_SCHEMA
+        )
+        result = types.NodeStatusInRecommendations.from_json(data)
+        assert result is not None
+        return result
+
     def exclude_node_from_recommendations(self, node_name: str) -> types.Result:
         """
         Ask the recommendation service to exclude all content from the given node from future recommendations.

@@ -1152,6 +1152,19 @@ NODE_NAME_INFO_SCHEMA: Any = {
     "additionalProperties": False
 }
 
+NODE_STATUS_IN_RECOMMENDATIONS_SCHEMA: Any = {
+    "type": "object",
+    "properties": {
+        "excluded": {
+            "type": "boolean"
+        },
+    },
+    "required": [
+        "excluded",
+    ],
+    "additionalProperties": False
+}
+
 PARENT_MEDIA_INFO_SCHEMA: Any = {
     "type": "object",
     "properties": {
