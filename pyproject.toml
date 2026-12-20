@@ -22,16 +22,19 @@ classifiers = [
 ]
 dependencies = [
     "requests>=2.34.2",
-    "camel-converter==5.1.1",
+    "camel-converter==6.0.2",
     "jsonschema>=4.26.0",
-    "cryptography~=48.0.1",
+    "cryptography~=51.0.1",
     "mnemonic>=0.21",
     "ecpy>=1.2.5",
-    "pyrefly>=0.60.0",
-    "pyyaml>=6.0.3",
 ]
 
 [project.urls]
 "Homepage" = "https://github.com/MoeraOrg/python-moeralib"
 "Bug Tracker" = "https://github.com/MoeraOrg/moera-issues/issues"
 "Overview" = "https://moera.org"
+
+[dependency-groups]
+dev = [
+    "pyrefly>=1.5.3",
+]

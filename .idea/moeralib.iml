@@ -7,6 +7,7 @@
       <sourceFolder url="file://$MODULE_DIR$/src/moeralib" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/venv" />
+      <excludeFolder url="file://$MODULE_DIR$/py-moera-api/.venv" />
     </content>
     <orderEntry type="jdk" jdkName="~/moera/python-moeralib/.venv" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />

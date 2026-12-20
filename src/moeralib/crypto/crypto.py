@@ -16,7 +16,7 @@ def generate_key() -> ec.EllipticCurvePrivateKey:
     return ec.generate_private_key(ec.SECP256K1())
 
 
-def generate_mnemonic_key() -> (str, ec.EllipticCurvePrivateKey):
+def generate_mnemonic_key() -> tuple[str, ec.EllipticCurvePrivateKey]:
     """
     Generate a pair of cryptographic keys with a mnemonic for the private key.
 
